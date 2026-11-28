@@ -1,362 +1,311 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#070b14">
-  <title>ஆதிரா மதிவதனி Family Expenser</title>
-  
+  <title>ஆதிரா மதிவதனி Family Finance Workspace</title>
   <link rel="icon" href="logo.png" type="image/png">
+  <link rel="shortcut icon" href="logo.png" type="image/png">
   <link rel="apple-touch-icon" href="logo.png">
-  
   <style>
-    :root { 
-      --primary: #4f6bf7; 
-      --primary-hover: #3d58e3; 
-      --primary-glow: rgba(79, 107, 247, 0.45); 
-      --text: #f3f7fd; 
-      --muted: #a0b2d2; 
-      --input-bg: rgba(7, 13, 26, 0.6); 
-      --card-bg: rgba(14, 21, 38, 0.65); 
-      --border: rgba(255, 255, 255, 0.1); 
-    }
-
-    * { 
-      box-sizing: border-box; 
-      margin: 0; 
-      padding: 0; 
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    
-    body, html { 
-      width: 100vw; 
-      height: 100vh; 
-      overflow: hidden; 
-      position: fixed; 
-      background-color: #070b14; 
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #070b14;
+      color: #f3f7fd;
     }
-
-    body { 
-      background-image: linear-gradient(to right, rgba(4, 9, 20, 0.95) 0%, rgba(4, 9, 20, 0.75) 50%, rgba(4, 9, 20, 0.4) 100%), 
-                        url('https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=2000&auto=format&fit=crop'); 
-      background-size: cover; 
-      background-position: center; 
-      color: var(--text); 
-      display: flex; 
-      align-items: center; 
-      justify-content: center; 
+    body {
+      background-image: linear-gradient(rgba(7, 11, 20, 0.88), rgba(7, 11, 20, 0.94)),
+        url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2000&auto=format&fit=crop');
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
-
-    .login-container { 
-      width: 100%; 
-      max-width: 400px; 
-      padding: 20px; 
-      display: flex; 
-      flex-direction: column; 
-      align-items: center; 
-      justify-content: center; 
-      height: 100%; 
+    .alert-banner {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 36px);
+      max-width: 400px;
+      background: rgba(127, 29, 29, 0.55);
+      border: 1px solid rgba(255, 82, 99, 0.55);
+      color: #ffb3ba;
+      padding: 12px 18px;
+      border-radius: 999px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      z-index: 100;
     }
-
-    .login-card { 
-      width: 100%; 
-      background: var(--card-bg); 
-      backdrop-filter: blur(24px); 
-      -webkit-backdrop-filter: blur(24px); 
-      border: 1px solid var(--border); 
-      border-radius: 28px; 
-      padding: 35px 25px; 
-      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08); 
-      text-align: center; 
+    .alert-banner.success {
+      background: rgba(20, 83, 45, 0.6);
+      border-color: rgba(46, 213, 115, 0.55);
+      color: #b8f7d0;
     }
-
-    .brand-icon-wrap { 
-      width: 90px; 
-      height: 90px; 
-      margin: 0 auto 24px; 
-      background: linear-gradient(135deg, rgba(77, 114, 254, 0.2), rgba(31, 71, 221, 0.4)); 
-      border-radius: 25px; 
-      display: flex; 
-      align-items: center; 
-      justify-content: center; 
-      font-size: 32px; 
-      font-weight: 800; 
-      color: #fff; 
-      box-shadow: 0 10px 25px var(--primary-glow); 
-      border: 1px solid rgba(255,255,255,0.1); 
-      padding: 6px; 
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(14, 21, 38, 0.82);
+      border: 1px solid rgba(30, 46, 78, 0.9);
+      border-radius: 24px;
+      padding: 32px 24px 28px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      text-align: center;
     }
-
-    .brand-icon-wrap img { 
-      width: 100%; 
-      height: 100%; 
-      object-fit: contain; 
-      border-radius: 18px; 
+    .logo-wrap {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      padding: 4px;
+      background: linear-gradient(135deg, #4f6bf7, #3d58e3);
+      box-shadow: 0 0 24px rgba(79, 107, 247, 0.45);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
     }
-
-    .login-card h2 { 
-      font-size: 26px; 
-      font-weight: 800; 
-      margin-bottom: 6px; 
-      letter-spacing: -0.02em; 
-      background: linear-gradient(135deg, #ffffff, #a0b2d2); 
-      -webkit-background-clip: text; 
-      -webkit-text-fill-color: transparent; 
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 16px;
     }
-
-    .sub { 
-      font-size: 13px; 
-      color: var(--muted); 
-      margin-bottom: 28px; 
-      font-weight: 500; 
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #f3f7fd;
+      margin-bottom: 6px;
     }
-
-    .user-toggle { 
-      display: flex; 
-      gap: 8px; 
-      background: rgba(0, 0, 0, 0.3); 
-      padding: 5px; 
-      border-radius: 14px; 
-      border: 1px solid rgba(255, 255, 255, 0.05); 
-      margin-bottom: 22px; 
+    .brand-sub {
+      font-size: 13px;
+      color: #8598b8;
+      margin-bottom: 24px;
+      font-weight: 500;
     }
-
-    .user-btn { 
-      flex: 1; 
-      padding: 10px; 
-      background: transparent; 
-      border: none; 
-      color: var(--muted); 
-      font-size: 13.5px; 
-      font-weight: 600; 
-      border-radius: 10px; 
-      cursor: pointer; 
-      transition: all 0.2s; 
+    .user-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid rgba(30, 46, 78, 0.85);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 22px;
     }
-
-    .user-btn.active { 
-      background: rgba(79, 107, 247, 0.25); 
-      color: #fff; 
-      border: 1px solid rgba(79, 107, 247, 0.4); 
-      box-shadow: 0 4px 10px rgba(0,0,0,0.2); 
+    .user-btn {
+      padding: 11px 10px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: #8598b8;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
     }
-
-    .input-box { 
-      text-align: left; 
-      margin-bottom: 20px; 
+    .user-btn.active {
+      background: rgba(79, 107, 247, 0.22);
+      border-color: rgba(79, 107, 247, 0.55);
+      color: #ffffff;
     }
-
-    .input-box label { 
-      display: block; 
-      font-size: 11px; 
-      font-weight: 700; 
-      color: var(--muted); 
-      text-transform: uppercase; 
-      letter-spacing: 0.05em; 
-      margin-bottom: 8px; 
-      padding-left: 4px; 
+    .form-group {
+      text-align: left;
+      margin-bottom: 20px;
     }
-
-    .input-field { 
-      width: 100%; 
-      height: 52px; 
-      padding: 0 16px; 
-      background: var(--input-bg); 
-      border: 1px solid rgba(255,255,255,0.15); 
-      border-radius: 14px; 
-      color: var(--text); 
-      font-size: 15px; 
-      outline: none; 
-      transition: all 0.2s; 
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #8598b8;
+      text-transform: uppercase;
+      margin-bottom: 8px;
     }
-
-    .input-field:focus { 
-      border-color: var(--primary); 
-      box-shadow: 0 0 0 3px rgba(79, 107, 247, 0.2); 
-      background: rgba(0,0,0,0.5); 
+    .input-field {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(30, 46, 78, 0.9);
+      background: rgba(7, 11, 20, 0.65);
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
     }
-
-    .btn-submit { 
-      width: 100%; 
-      height: 54px; 
-      background: linear-gradient(135deg, var(--primary), var(--primary-hover)); 
-      color: #fff; 
-      border: none; 
-      border-radius: 14px; 
-      font-size: 16px; 
-      font-weight: 700; 
-      cursor: pointer; 
-      display: flex; 
-      align-items: center; 
-      justify-content: center; 
-      gap: 8px; 
-      margin-top: 24px; 
-      box-shadow: 0 10px 25px var(--primary-glow); 
-      transition: all 0.2s; 
+    .input-field:focus {
+      border-color: #4f6bf7;
     }
-
-    .btn-submit:active:not(:disabled) { 
-      transform: scale(0.98); 
+    .unlock-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #4f6bf7, #3d58e3);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(79, 107, 247, 0.35);
+      transition: 0.2s;
     }
-
-    .btn-submit:disabled { 
-      opacity: 0.6; 
-      cursor: not-allowed; 
-    }
-
-    .toast { 
-      position: fixed; 
-      top: 30px; 
-      left: 50%; 
-      transform: translateX(-50%); 
-      padding: 14px 28px; 
-      border-radius: 30px; 
-      font-size: 13.5px; 
-      font-weight: 600; 
-      display: none; 
-      z-index: 2000; 
-      box-shadow: 0 15px 35px rgba(0,0,0,0.6); 
-      text-align: center; 
-      width: 90%; 
-      max-width: 350px; 
-    }
-
-    .toast.err { 
-      background: #321217; 
-      color: #ff8591; 
-      border: 1px solid #73222a; 
-    }
-
-    .toast.suc { 
-      background: #0f2c1f; 
-      color: #43ebb3; 
-      border: 1px solid #165b3f; 
+    .unlock-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
   </style>
 </head>
 <body>
 
-  <div id="toast" class="toast"></div>
+  <div id="alert-banner" class="alert-banner"></div>
 
-  <div class="login-container">
-    <div class="login-card">
-      <div class="brand-icon-wrap">
-        <img src="logo.png" alt="App Logo" id="mobile-app-logo">
-      </div>
-      <h2>ஆதிரா மதிவதனி Family<br>Finance Workspace</h2>
-      <p class="sub" id="form-sub">Native Mobile Edition</p>
-
-      <div class="user-toggle">
-        <button type="button" class="user-btn active" onclick="switchUser('gobinath', 'Gobinath', this)">Gobinath</button>
-        <button type="button" class="user-btn" onclick="switchUser('avadaipriya', 'Avadaipriya K.', this)">Avadaipriya K.</button>
-      </div>
-
-      <form id="auth-form">
-        <input type="hidden" id="account-id" value="gobinath">
-        
-        <div class="input-box" style="display: none;">
-          <input type="text" id="display-user" class="input-field" value="gobinath" readonly>
-        </div>
-        
-        <div class="input-box" id="pass-box">
-          <label id="pass-label">Cloud Password</label>
-          <input type="password" id="pass-input" class="input-field" placeholder="Default: admin123" required>
-        </div>
-        
-        <button type="submit" class="btn-submit" id="btn-submit">
-          <span id="btn-text">Unlock App</span> &nbsp;→
-        </button>
-      </form>
+  <div class="login-card">
+    <div class="logo-wrap">
+      <img src="logo.png" alt="Logo" id="login-logo">
     </div>
+    <h1 class="brand-title">ஆதிரா மதிவதனி<br>Family<br>Finance Workspace</h1>
+    <p class="brand-sub">Native Mobile Edition</p>
+
+    <div class="user-switch" id="user-switch">
+      <button type="button" class="user-btn active" onclick="selectUser('Gobinath', this)">Gobinath</button>
+      <button type="button" class="user-btn" onclick="selectUser('Avadaipriya K.', this)">Avadaipriya K.</button>
+    </div>
+
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="cloud-password">Cloud Password</label>
+        <input type="password" id="cloud-password" class="input-field" placeholder="Enter password..." required autocomplete="current-password">
+      </div>
+      <button type="submit" id="unlock-btn" class="unlock-btn">Unlock App</button>
+    </form>
   </div>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzTrK6rH_zgsaUVl0TRRjaxvZvvlvk5ga6pocudZ3fpQtA_AYeOP_T5fuzSHD0RRGRCLQ/exec";
     const API_KEY = "GOBI_FAMILY_SECURE_2026";
 
-    document.getElementById('mobile-app-logo').addEventListener('error', function() {
+    let selectedUser = "Gobinath";
+
+    document.getElementById('login-logo').addEventListener('error', function() {
       this.style.display = 'none';
       this.parentElement.innerHTML = '<span style="font-size:32px; font-weight:800; color:#fff;">A</span>';
     });
 
-    let selectedUser = 'gobinath'; 
-    let selectedName = 'Gobinath'; 
-    let localAuthDB = JSON.parse(localStorage.getItem('gf_local_auth')) || {};
-
-    function showToast(msg, isErr = false) {
-      const t = document.getElementById('toast');
-      t.textContent = msg; 
-      t.className = 'toast ' + (isErr ? 'err' : 'suc'); 
-      t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 4000);
+    function selectUser(name, btn) {
+      selectedUser = name;
+      document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      hideAlert();
     }
 
-    function switchUser(id, name, btn) {
-      selectedUser = id; 
-      selectedName = name;
-      document.getElementById('account-id').value = id;
-      document.getElementById('display-user').value = id;
-      
-      document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active')); 
-      btn.classList.add('active');
-      document.getElementById('pass-input').value = '';
+    function showAlert(msg, isSuccess = false) {
+      const el = document.getElementById('alert-banner');
+      el.innerText = msg;
+      el.className = 'alert-banner' + (isSuccess ? ' success' : '');
+      el.style.display = 'block';
     }
 
-    switchUser('gobinath', 'Gobinath', document.querySelector('.user-btn.active'));
+    function hideAlert() {
+      document.getElementById('alert-banner').style.display = 'none';
+    }
 
-    function loginSuccess() {
-      showToast('Authenticated successfully. Loading dashboard...');
-      localStorage.setItem('gf_user', JSON.stringify({ id: selectedUser, name: selectedName, role: 'Owner' }));
+    function apiLoginJSONP(user, pass) {
+      return new Promise((resolve, reject) => {
+        const cb = 'login_cb_' + Math.round(100000 * Math.random());
+        const timer = setTimeout(() => { delete window[cb]; reject(new Error('Timeout')); }, 12000);
+
+        window[cb] = function(res) {
+          clearTimeout(timer);
+          delete window[cb];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve(res);
+        };
+
+        const script = document.createElement('script');
+        script.src = `${APPS_SCRIPT_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}&apiKey=${API_KEY}&t=${Date.now()}&callback=${cb}`;
+        script.onerror = () => { clearTimeout(timer); reject(new Error('Network Error')); };
+        document.body.appendChild(script);
+      });
+    }
+
+    function completeLogin(user, pass) {
+      let authDB = {};
+      try { authDB = JSON.parse(localStorage.getItem('gf_local_auth') || '{}'); } catch (e) {}
+      authDB[user.toLowerCase()] = btoa(pass);
+      localStorage.setItem('gf_local_auth', JSON.stringify(authDB));
+
+      localStorage.setItem('gf_user', JSON.stringify({ name: user, loggedInAt: Date.now() }));
       localStorage.setItem('gf_last_active', Date.now());
-      setTimeout(() => { window.location.href = 'mobile-dashboard.html'; }, 600);
+
+      showAlert('Unlocked! Loading workspace...', true);
+      window.location.href = 'mobile-dashboard.html';
     }
 
-    document.getElementById('auth-form').addEventListener('submit', (e) => {
-      e.preventDefault(); 
-      const pass = document.getElementById('pass-input').value.trim();
-      const btn = document.getElementById('btn-submit'); 
-      btn.innerHTML = 'Verifying Cloud...'; 
+    async function handleLogin(e) {
+      e.preventDefault();
+      hideAlert();
+
+      const passInput = document.getElementById('cloud-password');
+      const btn = document.getElementById('unlock-btn');
+      const enteredPass = passInput.value.trim();
+
+      if (!enteredPass) {
+        showAlert('Please enter your password.');
+        return;
+      }
+
       btn.disabled = true;
+      btn.innerText = 'Verifying...';
 
-      if (localAuthDB[selectedUser] === btoa(pass)) { 
-        loginSuccess(); 
-        return; 
-      }
-
+      // 1. Primary: Cloud Verification via JSONP (CORS-safe for Capacitor Android)
       try {
-         const callbackName = 'jsonp_cb_' + Math.round(100000 * Math.random());
-         window[callbackName] = function(data) {
-            delete window[callbackName]; 
-            document.body.removeChild(script);
-            
-            if (data.valid) {
-               localAuthDB[selectedUser] = btoa(pass); 
-               localStorage.setItem('gf_local_auth', JSON.stringify(localAuthDB));
-               loginSuccess();
-            } else {
-               showToast('Incorrect password. Default is admin123', true);
-               btn.innerHTML = 'Unlock App'; 
-               btn.disabled = false;
-            }
-         };
-         
-         const script = document.createElement('script');
-         script.src = `${APPS_SCRIPT_URL}?action=verifyUser&user=${encodeURIComponent(selectedUser)}&pass=${encodeURIComponent(pass)}&apiKey=${API_KEY}&t=${Date.now()}&callback=${callbackName}`;
-         
-         script.onerror = () => { 
-           showToast('Network Error. Device offline?', true); 
-           btn.innerHTML = 'Unlock App'; 
-           btn.disabled = false; 
-         };
-         document.body.appendChild(script);
-         
-      } catch(err) { 
-        showToast('Verification failed.', true); 
-        btn.innerHTML = 'Unlock App'; 
-        btn.disabled = false; 
+        const res = await apiLoginJSONP(selectedUser, enteredPass);
+        if (res && (res.ok === true || res.success === true || res.valid === true || res.authenticated === true)) {
+          completeLogin(selectedUser, enteredPass);
+          return;
+        }
+        if (res && (res.ok === false || res.success === false || res.valid === false || res.error)) {
+          showAlert(res.message || 'Incorrect password. Please try again.');
+          btn.disabled = false;
+          btn.innerText = 'Unlock App';
+          return;
+        }
+      } catch (err) {
+        // Offline or unreachable: fall through to local device cache below
       }
-    });
+
+      // 2. Offline Fallback: Local Device Cache or Default Password
+      let authDB = {};
+      try { authDB = JSON.parse(localStorage.getItem('gf_local_auth') || '{}'); } catch (e) {}
+      const cachedPass = authDB[selectedUser.toLowerCase()] ? atob(authDB[selectedUser.toLowerCase()]) : null;
+
+      if ((cachedPass && enteredPass === cachedPass) || (!cachedPass && enteredPass === 'admin123')) {
+        completeLogin(selectedUser, enteredPass);
+        return;
+      }
+
+      showAlert('Incorrect password. Default is admin123');
+      btn.disabled = false;
+      btn.innerText = 'Unlock App';
+    }
   </script>
 </body>
 </html>
