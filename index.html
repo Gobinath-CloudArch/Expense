@@ -419,85 +419,112 @@
       }
     }, 1000);
 
-    let selectedUser = 'gobinath'; 
-    let selectedName = 'Gobinath'; 
-    let localAuthDB = JSON.parse(localStorage.getItem('gf_local_auth')) || {};
+    let selectedUser = 'gobinath';
+    let selectedName = 'Gobinath';
 
-    function showToast(msg, isErr = false) { 
-      const t = document.getElementById('toast'); 
-      t.textContent = msg; 
-      t.className = 'toast ' + (isErr ? 'err' : 'suc'); 
-      t.style.display = 'block'; 
-      setTimeout(() => { t.style.display = 'none'; }, 4000); 
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + (isErr ? 'err' : 'suc');
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 4000);
     }
 
     function switchUser(id, name, btn) {
-      selectedUser = id; 
+      selectedUser = id;
       selectedName = name;
-      document.getElementById('account-id').value = id; 
+      document.getElementById('account-id').value = id;
       document.getElementById('display-user').value = id;
-      
-      document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active')); 
-      btn.classList.add('active');
+
+      document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
       document.getElementById('pass-input').value = '';
     }
 
     switchUser('gobinath', 'Gobinath', document.querySelector('.user-btn.active'));
 
-    function loginSuccess() {
+    function apiVerifyJSONP(user, pass) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'jsonp_cb_' + Math.round(100000 * Math.random());
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error('Timeout'));
+        }, 12000);
+
+        window[callbackName] = function(data) {
+          clearTimeout(timer);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve(data);
+        };
+
+        script.src = `${APPS_SCRIPT_URL}?action=verifyUser&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}&apiKey=${API_KEY}&t=${Date.now()}&callback=${callbackName}`;
+        script.onerror = () => {
+          clearTimeout(timer);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error('Network Error'));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    function loginSuccess(id, name, pass, role = 'Owner') {
+      let localAuthDB = {};
+      try { localAuthDB = JSON.parse(localStorage.getItem('gf_local_auth') || '{}'); } catch (e) {}
+      localAuthDB[id.toLowerCase()] = btoa(pass);
+      localAuthDB[name.toLowerCase()] = btoa(pass);
+      localStorage.setItem('gf_local_auth', JSON.stringify(localAuthDB));
+
       showToast('Authenticated successfully. Loading dashboard...');
-      localStorage.setItem('gf_user', JSON.stringify({ id: selectedUser, name: selectedName, role: 'Owner' }));
+      localStorage.setItem('gf_user', JSON.stringify({ id: id, name: name, role: role }));
       localStorage.setItem('gf_last_active', Date.now());
-      
-      setTimeout(() => { 
-        window.location.href = './dashboard/index.html'; 
+
+      setTimeout(() => {
+        window.location.href = './dashboard/index.html';
       }, 600);
     }
 
-    document.getElementById('auth-form').addEventListener('submit', (e) => {
-      e.preventDefault(); 
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
       const pass = document.getElementById('pass-input').value.trim();
-      const btn = document.getElementById('btn-submit'); 
-      btn.innerHTML = 'Verifying Cloud...'; 
+      const btn = document.getElementById('btn-submit');
+      btn.innerHTML = 'Verifying Cloud...';
       btn.disabled = true;
 
-      if (localAuthDB[selectedUser] === btoa(pass)) { 
-        loginSuccess(); 
-        return; 
+      // 1. Primary: Cloud Verification (Always syncs latest password on all/new devices)
+      try {
+        const data = await apiVerifyJSONP(selectedUser, pass);
+        if (data && (data.valid === true || data.ok === true)) {
+          loginSuccess(data.id || selectedUser, data.user || selectedName, pass, data.role || 'Owner');
+          return;
+        }
+        if (data && (data.valid === false || data.ok === false)) {
+          showToast(data.message || 'Incorrect password. Default is admin123', true);
+          btn.innerHTML = '<span id="btn-text">Access Workspace</span> &nbsp;→';
+          btn.disabled = false;
+          return;
+        }
+      } catch (err) {
+        // Offline or unreachable: fall through to local cache below
       }
 
-      try {
-         const callbackName = 'jsonp_cb_' + Math.round(100000 * Math.random());
-         window[callbackName] = function(data) {
-            delete window[callbackName]; 
-            document.body.removeChild(script);
-            
-            if (data.valid) {
-               localAuthDB[selectedUser] = btoa(pass); 
-               localStorage.setItem('gf_local_auth', JSON.stringify(localAuthDB));
-               loginSuccess();
-            } else {
-               showToast('Incorrect password. Default is admin123', true);
-               btn.innerHTML = 'Access Workspace'; 
-               btn.disabled = false;
-            }
-         };
-         
-         const script = document.createElement('script');
-         script.src = `${APPS_SCRIPT_URL}?action=verifyUser&user=${encodeURIComponent(selectedUser)}&pass=${encodeURIComponent(pass)}&apiKey=${API_KEY}&t=${Date.now()}&callback=${callbackName}`;
-         
-         script.onerror = () => { 
-           showToast('Network Error. Device offline?', true); 
-           btn.innerHTML = 'Access Workspace'; 
-           btn.disabled = false; 
-         };
-         document.body.appendChild(script);
-         
-      } catch(err) { 
-        showToast('Verification failed.', true); 
-        btn.innerHTML = 'Access Workspace'; 
-        btn.disabled = false; 
+      // 2. Offline Fallback (Only if cloud is unreachable)
+      let localAuthDB = {};
+      try { localAuthDB = JSON.parse(localStorage.getItem('gf_local_auth') || '{}'); } catch (e) {}
+      const cachedB64 = localAuthDB[selectedUser.toLowerCase()] || localAuthDB[selectedName.toLowerCase()];
+      const cachedPass = cachedB64 ? atob(cachedB64) : null;
+
+      if ((cachedPass && pass === cachedPass) || (!cachedPass && pass === 'admin123')) {
+        loginSuccess(selectedUser, selectedName, pass);
+        return;
       }
+
+      showToast('Incorrect password (or device offline). Default is admin123', true);
+      btn.innerHTML = '<span id="btn-text">Access Workspace</span> &nbsp;→';
+      btn.disabled = false;
     });
   </script>
 </body>
