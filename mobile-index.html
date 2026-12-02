@@ -185,8 +185,8 @@
     <p class="brand-sub">Native Mobile Edition</p>
 
     <div class="user-switch" id="user-switch">
-      <button type="button" class="user-btn active" onclick="selectUser('Gobinath', this)">Gobinath</button>
-      <button type="button" class="user-btn" onclick="selectUser('Avadaipriya K.', this)">Avadaipriya K.</button>
+      <button type="button" class="user-btn active" onclick="selectUser('gobinath', 'Gobinath', this)">Gobinath</button>
+      <button type="button" class="user-btn" onclick="selectUser('avadaipriya', 'Avadaipriya K.', this)">Avadaipriya K.</button>
     </div>
 
     <form id="login-form" onsubmit="handleLogin(event)">
@@ -202,17 +202,20 @@
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzTrK6rH_zgsaUVl0TRRjaxvZvvlvk5ga6pocudZ3fpQtA_AYeOP_T5fuzSHD0RRGRCLQ/exec";
     const API_KEY = "GOBI_FAMILY_SECURE_2026";
 
-    let selectedUser = "Gobinath";
+    let selectedId = "gobinath";
+    let selectedName = "Gobinath";
 
     document.getElementById('login-logo').addEventListener('error', function() {
       this.style.display = 'none';
       this.parentElement.innerHTML = '<span style="font-size:32px; font-weight:800; color:#fff;">A</span>';
     });
 
-    function selectUser(name, btn) {
-      selectedUser = name;
+    function selectUser(id, name, btn) {
+      selectedId = id;
+      selectedName = name;
       document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
+      document.getElementById('cloud-password').value = '';
       hideAlert();
     }
 
@@ -230,7 +233,12 @@
     function apiLoginJSONP(user, pass) {
       return new Promise((resolve, reject) => {
         const cb = 'login_cb_' + Math.round(100000 * Math.random());
-        const timer = setTimeout(() => { delete window[cb]; reject(new Error('Timeout')); }, 12000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          delete window[cb];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error('Timeout'));
+        }, 12000);
 
         window[cb] = function(res) {
           clearTimeout(timer);
@@ -239,24 +247,31 @@
           resolve(res);
         };
 
-        const script = document.createElement('script');
-        script.src = `${APPS_SCRIPT_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}&apiKey=${API_KEY}&t=${Date.now()}&callback=${cb}`;
-        script.onerror = () => { clearTimeout(timer); reject(new Error('Network Error')); };
+        script.src = `${APPS_SCRIPT_URL}?action=verifyUser&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}&apiKey=${API_KEY}&t=${Date.now()}&callback=${cb}`;
+        script.onerror = () => {
+          clearTimeout(timer);
+          delete window[cb];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error('Network Error'));
+        };
         document.body.appendChild(script);
       });
     }
 
-    function completeLogin(user, pass) {
+    function completeLogin(id, name, pass, role = 'Owner') {
       let authDB = {};
       try { authDB = JSON.parse(localStorage.getItem('gf_local_auth') || '{}'); } catch (e) {}
-      authDB[user.toLowerCase()] = btoa(pass);
+      authDB[id.toLowerCase()] = btoa(pass);
+      authDB[name.toLowerCase()] = btoa(pass);
       localStorage.setItem('gf_local_auth', JSON.stringify(authDB));
 
-      localStorage.setItem('gf_user', JSON.stringify({ name: user, loggedInAt: Date.now() }));
+      localStorage.setItem('gf_user', JSON.stringify({ id: id, name: name, role: role, loggedInAt: Date.now() }));
       localStorage.setItem('gf_last_active', Date.now());
 
       showAlert('Unlocked! Loading workspace...', true);
-      window.location.href = 'mobile-dashboard.html';
+      setTimeout(() => {
+        window.location.href = 'mobile-dashboard.html';
+      }, 400);
     }
 
     async function handleLogin(e) {
@@ -273,36 +288,37 @@
       }
 
       btn.disabled = true;
-      btn.innerText = 'Verifying...';
+      btn.innerText = 'Verifying Cloud...';
 
-      // 1. Primary: Cloud Verification via JSONP (CORS-safe for Capacitor Android)
+      // 1. Primary: Cloud Verification via JSONP (Syncs across all/new devices)
       try {
-        const res = await apiLoginJSONP(selectedUser, enteredPass);
-        if (res && (res.ok === true || res.success === true || res.valid === true || res.authenticated === true)) {
-          completeLogin(selectedUser, enteredPass);
+        const res = await apiLoginJSONP(selectedId, enteredPass);
+        if (res && (res.valid === true || res.ok === true)) {
+          completeLogin(res.id || selectedId, res.user || selectedName, enteredPass, res.role || 'Owner');
           return;
         }
-        if (res && (res.ok === false || res.success === false || res.valid === false || res.error)) {
-          showAlert(res.message || 'Incorrect password. Please try again.');
+        if (res && (res.valid === false || res.ok === false)) {
+          showAlert(res.message || 'Incorrect cloud password.');
           btn.disabled = false;
           btn.innerText = 'Unlock App';
           return;
         }
       } catch (err) {
-        // Offline or unreachable: fall through to local device cache below
+        // Offline or network unreachable: fall back to local cache below
       }
 
-      // 2. Offline Fallback: Local Device Cache or Default Password
+      // 2. Offline Fallback (Only if cloud is unreachable)
       let authDB = {};
       try { authDB = JSON.parse(localStorage.getItem('gf_local_auth') || '{}'); } catch (e) {}
-      const cachedPass = authDB[selectedUser.toLowerCase()] ? atob(authDB[selectedUser.toLowerCase()]) : null;
+      const cachedB64 = authDB[selectedId.toLowerCase()] || authDB[selectedName.toLowerCase()];
+      const cachedPass = cachedB64 ? atob(cachedB64) : null;
 
       if ((cachedPass && enteredPass === cachedPass) || (!cachedPass && enteredPass === 'admin123')) {
-        completeLogin(selectedUser, enteredPass);
+        completeLogin(selectedId, selectedName, enteredPass);
         return;
       }
 
-      showAlert('Incorrect password. Default is admin123');
+      showAlert('Incorrect password (or device offline). Default is admin123');
       btn.disabled = false;
       btn.innerText = 'Unlock App';
     }
