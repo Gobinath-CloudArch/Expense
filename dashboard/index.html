@@ -78,6 +78,8 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
 .doc-card-info{padding:12px;}
 .pass-card{background:rgba(0,0,0,0.3);border:1px solid var(--primary);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;}
 .pass-val{background:rgba(0,0,0,0.5);padding:8px;border-radius:6px;font-family:monospace;font-size:14px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);}
+.privacy-amt{transition:filter 0.2s;}
+body.privacy-mode .privacy-amt{filter:blur(7px);user-select:none;}
 @media(max-width:850px){body{flex-direction:column;}.sidebar{position:fixed;top:auto;bottom:0;width:100%;height:75px;flex-direction:row;padding:0;border-right:none;border-top:1px solid var(--border);z-index:9999;}.brand-box{display:none;}.nav-list{flex-direction:row;width:100%;overflow-x:auto;padding:0 10px;align-items:center;justify-content:flex-start;-ms-overflow-style:none;scrollbar-width:none;}.nav-list::-webkit-scrollbar{display:none;}.nav-item{flex-direction:column;font-size:10px;gap:6px;padding:8px 14px;white-space:nowrap;border:none;border-radius:8px;}.nav-item .nav-text{display:block;}.main{padding:16px;padding-bottom:90px;}.top-action-bar{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:6px;}.grid-2{grid-template-columns:1fr;}.kpi-grid{grid-template-columns:1fr 1fr;gap:10px;}.modern-clock-box{width:100%;text-align:center;padding:12px;margin-top:10px;}.panel-head{flex-direction:column;align-items:flex-start;gap:12px;}.table-controls{flex-direction:column;}.modal{padding:16px;margin:10px;width:calc(100% - 20px);}}
 </style>
 </head>
@@ -112,6 +114,7 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
         <p id="view-sub" style="color:var(--muted); font-size:13px; margin-top:4px;">Welcome and quick actions.</p>
       </div>
       <div class="top-action-bar">
+        <button class="btn" id="privacy-toggle-btn" onclick="togglePrivacyMode()" title="Hide/Show Amounts">🙈 Show</button>
         <button class="btn" onclick="logout()" style="border-color:var(--red); color:var(--red);">🚪 Logout</button>
         <button class="btn" id="voice-top-btn" onclick="startVoiceAssistant()">🎙️ Voice Add</button>
         <button class="btn" onclick="openTxModal('CREDIT')" style="border-color:var(--green); color:var(--green);">+ Add Income</button>
@@ -369,12 +372,36 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
 
     function viewDoc(b64) { document.getElementById('doc-view-image').src = b64; document.getElementById('doc-view-modal').style.display = 'flex'; }
 
+    // --- OFFLINE-SAFE IDLE AUTO-LOGOUT ---
     let inactivityTimer; const TIMEOUT_MS = 10 * 60 * 1000;
-    function autoLogout() { localStorage.removeItem('gf_user'); alert("Session safely locked due to inactivity."); window.location.href = LOGIN_PAGE; }
+    function autoLogout() {
+      localStorage.removeItem('gf_user');
+      if (!navigator.onLine) {
+        let lockEl = document.getElementById('offline-lock-overlay');
+        if (!lockEl) {
+          lockEl = document.createElement('div');
+          lockEl.id = 'offline-lock-overlay';
+          lockEl.style.cssText = 'position:fixed;inset:0;background:rgba(7,11,20,0.97);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;';
+          lockEl.innerHTML = `<div style="font-size:42px;margin-bottom:12px;">🔒</div><h2 style="margin-bottom:8px;">Session Locked</h2><p style="color:var(--muted);font-size:13.5px;margin-bottom:20px;">Locked due to inactivity. Reconnect to the internet to unlock.</p><button class="btn primary" onclick="window.location.replace(LOGIN_PAGE)">Go to Login</button>`;
+          document.body.appendChild(lockEl);
+        }
+        return;
+      }
+      window.location.replace(LOGIN_PAGE);
+    }
     function resetInactivityTimer() { clearTimeout(inactivityTimer); localStorage.setItem('gf_last_active', Date.now()); inactivityTimer = setTimeout(autoLogout, TIMEOUT_MS); }
-    function checkVisibilityState() { if (!document.hidden) { const lastActive = localStorage.getItem('gf_last_active'); if (lastActive && (Date.now() - parseInt(lastActive) > TIMEOUT_MS)) autoLogout(); else resetInactivityTimer(); } }
+    function checkVisibilityState() {
+      if (!document.hidden) {
+        setTimeout(() => {
+          const lastActive = localStorage.getItem('gf_last_active');
+          if (lastActive && (Date.now() - parseInt(lastActive) > TIMEOUT_MS)) autoLogout();
+          else resetInactivityTimer();
+        }, 800);
+      }
+    }
     ['touchstart', 'click', 'keypress', 'scroll', 'mousemove'].forEach(evt => document.addEventListener(evt, resetInactivityTimer, { passive: true }));
-    document.addEventListener('visibilitychange', checkVisibilityState); resetInactivityTimer();
+    document.addEventListener('visibilitychange', checkVisibilityState);
+    resetInactivityTimer();
 
     let currentTheme = localStorage.getItem('gf_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', currentTheme);
@@ -679,7 +706,7 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
     function attachSearchLogic() { const inp = document.getElementById('search-input'); if(inp) inp.addEventListener('keyup', (e) => { if(e.key === 'Enter') executeSearch(); }); }
     function sortTable(col) { sortAsc = (sortCol === col) ? !sortAsc : true; sortCol = col; const f = ledger.filter(t => t.type !== 'ACTIVE_LOAN' && t.type !== 'ACTIVE_SAVING' && t.type !== 'EMI_LOAN'); f.sort((a, b) => { let valA = a[col], valB = b[col]; if (col === 'amount') { valA = parseFloat(valA); valB = parseFloat(valB); } return (valA < valB ? -1 : (valA > valB ? 1 : 0)) * (sortAsc ? 1 : -1); }); document.getElementById('records-table-container').innerHTML = renderTableHTML(f, '', true); }
 
-    // --- SAVINGS & POST OFFICE YEAR-ON-YEAR ENGINE ---
+    // --- SAVINGS & ACTUAL-PAID POST OFFICE YEAR-ON-YEAR ENGINE ---
     function calcSavingAccruedInterest(saved, monthly, rate, startDate) {
       const r = (parseFloat(rate) || 0) / 100; if (r <= 0 || !startDate) return 0;
       const daysElapsed = Math.max(0, Math.round((new Date() - new Date(startDate)) / 86400000));
@@ -698,7 +725,7 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
           let pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
           return `<div class="panel" style="background:rgba(255,255,255,0.02); margin-bottom:16px; border-color:var(--primary);"><div style="display:flex; justify-content:space-between; margin-bottom:8px; align-items:center; flex-wrap:wrap; gap:8px;"><h4 style="color:var(--primary); font-size:16px; font-weight:800;">${sv.desc} <span class="badge" style="background:rgba(79,107,247,0.15); color:var(--primary); font-weight:normal; margin-left:8px;">${sv.category}</span></h4><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn primary" style="padding:4px 10px; font-size:11px;" onclick="quickSavingDeposit('${sv.id}')">+ Add Deposit</button><button class="btn" style="padding:4px 10px; font-size:11px; border-color:var(--warn); color:var(--warn);" onclick="viewSavingYoY('${sv.id}')">📅 Year-on-Year</button><button class="btn" style="padding:4px 8px; font-size:11px;" onclick="editActiveSaving('${sv.id}')">✎ Edit</button><button class="btn" style="padding:4px 8px; font-size:11px; color:var(--red);" onclick="deleteActiveSaving('${sv.id}')">🗑</button></div></div><div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:12px; margin-top:12px;"><div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.2);"><div style="font-size:10px; color:var(--muted); margin-bottom:4px;">TARGET GOAL</div><div style="font-size:16px; font-weight:bold; color:var(--primary);">₹${target.toLocaleString('en-IN')}</div></div><div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.2);"><div style="font-size:10px; color:var(--muted); margin-bottom:4px;">TOTAL SAVED</div><div style="font-size:16px; font-weight:bold; color:var(--green);">₹${saved.toLocaleString('en-IN')}</div></div><div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.2);"><div style="font-size:10px; color:var(--muted); margin-bottom:4px;">MONTHLY ADD</div><div style="font-size:16px; font-weight:bold; color:var(--text);">₹${monthly.toLocaleString('en-IN')}</div></div><div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.2);"><div style="font-size:10px; color:var(--muted); margin-bottom:4px;">INTEREST ACCRUED (AUTO)</div><div style="font-size:16px; font-weight:bold; color:var(--warn);">₹${displayInterest.toLocaleString('en-IN')} <span style="font-size:10px; font-weight:normal;">(${rate}%)</span></div></div></div><div style="padding:10px 14px; background:rgba(0,0,0,0.2); border-radius:10px; border:1px solid var(--border); margin-bottom:12px; font-size:12px;"><div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;"><div><strong>Start:</strong> ${startDate || 'N/A'}</div><div><strong>Maturity:</strong> ${endDate || 'Flexible'}</div></div></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:var(--primary);"></div></div><div style="font-size:11px; color:var(--muted); text-align:right; margin-top:6px;">Goal Reached: <span style="color:var(--primary); font-weight:bold;">${pct}%</span></div></div>`;
         }).join('');
-        return `<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));"><div class="panel" style="margin:0; padding:20px; border-color:var(--primary);"><div style="font-size:12px; color:var(--muted); margin-bottom:6px;">TOTAL PORTFOLIO TARGET</div><div style="font-size:24px; font-weight:bold; color:var(--primary);">₹${totalTarget.toLocaleString('en-IN')}</div></div><div class="panel" style="margin:0; padding:20px; border-color:var(--green);"><div style="font-size:12px; color:var(--muted); margin-bottom:6px;">TOTAL WEALTH SAVED</div><div style="font-size:24px; font-weight:bold; color:var(--green);">₹${totalSaved.toLocaleString('en-IN')}</div></div><div class="panel" style="margin:0; padding:20px; border-color:var(--warn);"><div style="font-size:12px; color:var(--muted); margin-bottom:6px;">EST. INTEREST ACCRUED</div><div style="font-size:24px; font-weight:bold; color:var(--warn);">₹${totalAccrued.toLocaleString('en-IN')}</div></div></div><div class="panel"><div class="panel-head"><h3>Active Savings Portfolios</h3><button class="btn primary" onclick="openActiveSavingModal()">+ Add Savings Account</button></div><p style="color:var(--muted); font-size:13px; margin-bottom:16px;">Track your Post Office SSY/RD/FDs, LIC premiums, and Mutual Funds with Year-on-Year compounding.</p>${savingsHtml || '<p style="text-align:center; color:var(--muted); padding:20px;">No savings portfolios added.</p>'}</div>`;
+        return `<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));"><div class="panel" style="margin:0; padding:20px; border-color:var(--primary);"><div style="font-size:12px; color:var(--muted); margin-bottom:6px;">TOTAL PORTFOLIO TARGET</div><div style="font-size:24px; font-weight:bold; color:var(--primary);">₹${totalTarget.toLocaleString('en-IN')}</div></div><div class="panel" style="margin:0; padding:20px; border-color:var(--green);"><div style="font-size:12px; color:var(--muted); margin-bottom:6px;">TOTAL WEALTH SAVED</div><div style="font-size:24px; font-weight:bold; color:var(--green);">₹${totalSaved.toLocaleString('en-IN')}</div></div><div class="panel" style="margin:0; padding:20px; border-color:var(--warn);"><div style="font-size:12px; color:var(--muted); margin-bottom:6px;">EST. INTEREST ACCRUED</div><div style="font-size:24px; font-weight:bold; color:var(--warn);">₹${totalAccrued.toLocaleString('en-IN')}</div></div></div><div class="panel"><div class="panel-head"><h3>Active Savings Portfolios</h3><button class="btn primary" onclick="openActiveSavingModal()">+ Add Savings Account</button></div><p style="color:var(--muted); font-size:13px; margin-bottom:16px;">Track your Post Office SSY/RD/FDs, LIC premiums, and Mutual Funds with actual-paid Year-on-Year compounding.</p>${savingsHtml || '<p style="text-align:center; color:var(--muted); padding:20px;">No savings portfolios added.</p>'}</div>`;
       } catch (err) { return `<div class="panel" style="border-color:var(--red);">Error: ${err.message}</div>`; }
     }
 
@@ -715,21 +742,37 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
       if (APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith("http")) { try { window.pauseSync = true; await apiPost('editTransaction', sv); await apiPost('addTransaction', txRec); setTimeout(() => { window.pauseSync = false; backgroundSync(false); }, 8000); } catch(err) { window.pauseSync = false; } }
     }
 
-    function viewSavingYoY(id) {
+    function viewSavingYoY(id, customFutureAnnual = 0) {
       const sv = ledger.find(x => String(x.id).trim() === String(id).trim()); if (!sv) return;
       let n = {}; try { n = JSON.parse(sv.notes || '{}'); } catch(e){}
-      const rate = parseFloat(n.rate) || 8.2, annualDeposit = (parseFloat(n.monthly) || 0) * 12, isPostOffice = (sv.category || '').toLowerCase().includes('post office');
-      const startYear = n.startDate ? new Date(n.startDate).getFullYear() : new Date().getFullYear();
+      const rate = parseFloat(n.rate) || 8.2, savedSoFar = parseFloat(n.saved) || 0, isPostOffice = (sv.category || '').toLowerCase().includes('post office');
+      const startYear = n.startDate ? new Date(n.startDate).getFullYear() : new Date().getFullYear(), currentYear = new Date().getFullYear();
       let totalYears = isPostOffice ? 21 : 10, depositYears = isPostOffice ? 15 : totalYears;
       if (!isPostOffice && n.startDate && n.endDate) { totalYears = Math.max(1, Math.round((new Date(n.endDate) - new Date(n.startDate)) / (365.25 * 86400000))); depositYears = totalYears; }
+
+      const actualByYear = {}; let matchedLedgerTotal = 0; const svNameLower = (sv.desc || '').toLowerCase();
+      (ledger || []).forEach(t => {
+        if (t.type === 'DEBIT' && (t.desc || '').toLowerCase().includes(svNameLower)) {
+          const yr = t.date ? new Date(t.date).getFullYear() : currentYear;
+          actualByYear[yr] = (actualByYear[yr] || 0) + (parseFloat(t.amount) || 0);
+          matchedLedgerTotal += (parseFloat(t.amount) || 0);
+        }
+      });
+      const unloggedBase = Math.max(0, savedSoFar - matchedLedgerTotal);
+      if (unloggedBase > 0) { const baseYear = startYear <= currentYear ? startYear : currentYear; actualByYear[baseYear] = (actualByYear[baseYear] || 0) + unloggedBase; }
+
       let balance = 0, totalInvested = 0, totalInterest = 0, rows = '';
       for (let yr = 1; yr <= totalYears; yr++) {
-        const dep = yr <= depositYears ? annualDeposit : 0, opening = balance, yrInterest = Math.round((opening + dep) * (rate / 100));
+        const calYear = startYear + yr - 1; let dep = 0;
+        if (actualByYear[calYear] !== undefined) dep = actualByYear[calYear];
+        else if (calYear > currentYear && yr <= depositYears) dep = parseFloat(customFutureAnnual) || 0;
+        const opening = balance, yrInterest = Math.round((opening + dep) * (rate / 100));
         balance = opening + dep + yrInterest; totalInvested += dep; totalInterest += yrInterest;
-        rows += `<tr><td>Year ${yr} (${startYear + yr - 1})</td><td>₹${dep.toLocaleString('en-IN')}</td><td style="color:var(--warn);">+₹${yrInterest.toLocaleString('en-IN')}</td><td style="font-weight:700; color:var(--green);">₹${balance.toLocaleString('en-IN')}</td></tr>`;
+        const actualTag = actualByYear[calYear] !== undefined ? ' <span class="badge credit" style="font-size:9px; padding:2px 5px;">Paid</span>' : '';
+        rows += `<tr><td>Year ${yr} (${calYear})${actualTag}</td><td>₹${dep.toLocaleString('en-IN')}</td><td style="color:var(--warn);">+₹${yrInterest.toLocaleString('en-IN')}</td><td style="font-weight:700; color:var(--green);">₹${balance.toLocaleString('en-IN')}</td></tr>`;
       }
-      document.getElementById('sv-yoy-title').innerText = `📅 Year-on-Year: ${sv.desc} (${rate}% p.a.)`;
-      document.getElementById('sv-yoy-body').innerHTML = `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; padding:12px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.25); text-align:center;"><div><div style="font-size:10px; color:var(--muted);">TOTAL INVESTED (${depositYears} YRS)</div><div style="font-size:15px; font-weight:800; color:var(--primary);">₹${totalInvested.toLocaleString('en-IN')}</div></div><div><div style="font-size:10px; color:var(--muted);">TOTAL INTEREST</div><div style="font-size:15px; font-weight:800; color:var(--warn);">₹${totalInterest.toLocaleString('en-IN')}</div></div><div><div style="font-size:10px; color:var(--muted);">MATURITY VALUE (${totalYears} YRS)</div><div style="font-size:15px; font-weight:800; color:var(--green);">₹${balance.toLocaleString('en-IN')}</div></div></div><div class="table-responsive"><table><thead><tr><th>Year</th><th>Annual Deposit</th><th>Yearly Interest (${rate}%)</th><th>Closing Balance</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      document.getElementById('sv-yoy-title').innerText = `📅 Year-on-Year (Actual Paid): ${sv.desc} (${rate}% p.a.)`;
+      document.getElementById('sv-yoy-body').innerHTML = `<div style="display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.2);"><label style="font-size:11.5px; color:var(--muted); font-weight:700;">Optional Future Annual Deposit (₹):</label><input type="number" id="sv-yoy-future" class="input-field" style="width:140px; padding:6px 10px;" value="${customFutureAnnual}" placeholder="0"><button class="btn primary" style="padding:6px 12px; font-size:12px;" onclick="viewSavingYoY('${sv.id}', document.getElementById('sv-yoy-future').value)">Recalculate</button></div><div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; padding:12px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,0.25); text-align:center;"><div><div style="font-size:10px; color:var(--muted);">TOTAL PAID / INVESTED</div><div style="font-size:15px; font-weight:800; color:var(--primary);">₹${totalInvested.toLocaleString('en-IN')}</div></div><div><div style="font-size:10px; color:var(--muted);">TOTAL INTEREST</div><div style="font-size:15px; font-weight:800; color:var(--warn);">₹${totalInterest.toLocaleString('en-IN')}</div></div><div><div style="font-size:10px; color:var(--muted);">MATURITY VALUE (${totalYears} YRS)</div><div style="font-size:15px; font-weight:800; color:var(--green);">₹${balance.toLocaleString('en-IN')}</div></div></div><div class="table-responsive"><table><thead><tr><th>Year</th><th>Deposit (Actual / Est.)</th><th>Yearly Interest (${rate}%)</th><th>Closing Balance</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       document.getElementById('sv-yoy-modal').style.display = 'grid';
     }
 
@@ -984,6 +1027,41 @@ td{padding:14px 10px;border-bottom:1px solid var(--border);}
       let cleanDesc = lower.replace(/add income|add expense|rupees|rs|for|spent/gi, '').replace(amtMatch ? amtMatch[1] : '', '').trim();
       openTxModal(type); document.getElementById('tx-amount').value = amount; document.getElementById('tx-category').value = category; document.getElementById('tx-method').value = method; document.getElementById('tx-desc').value = cleanDesc ? cleanDesc.charAt(0).toUpperCase() + cleanDesc.slice(1) : text; document.getElementById('tx-notes').value = "Added via Voice Assistant";
     }
+
+    // --- PRIVACY EYE MODE (Hidden by default on load) ---
+    let isPrivacyMode = true;
+    document.body.classList.add('privacy-mode');
+
+    function togglePrivacyMode() {
+      isPrivacyMode = !isPrivacyMode;
+      document.body.classList.toggle('privacy-mode', isPrivacyMode);
+      const btn = document.getElementById('privacy-toggle-btn');
+      if (btn) btn.innerText = isPrivacyMode ? '🙈 Show' : '👁️ Hide';
+    }
+
+    function maskCurrencyNodes(root) {
+      if (!root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      const nodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.includes('₹') && !node.parentElement.classList.contains('privacy-amt') && node.parentElement.tagName !== 'SCRIPT' && node.parentElement.tagName !== 'STYLE') {
+          nodes.push(node);
+        }
+      }
+      nodes.forEach(textNode => {
+        const span = document.createElement('span');
+        span.innerHTML = textNode.nodeValue.replace(/(₹\s?[\d,]+(?:\.\d+)?)/g, '<span class="privacy-amt">$1</span>');
+        textNode.parentNode.replaceChild(span, textNode);
+      });
+    }
+
+    const privacyObserver = new MutationObserver(() => {
+      maskCurrencyNodes(document.getElementById('view-container'));
+      maskCurrencyNodes(document.getElementById('sv-yoy-body'));
+      maskCurrencyNodes(document.getElementById('emi-sched-body'));
+    });
+    privacyObserver.observe(document.body, { childList: true, subtree: true });
 
     window.addEventListener('DOMContentLoaded', bootApp);
   </script>
